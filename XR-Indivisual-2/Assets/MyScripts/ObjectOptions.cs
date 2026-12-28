@@ -1,16 +1,44 @@
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class ObjectOptions : MonoBehaviour
 {
+    private int BoltReamoved = 0;
+    private int SetScrewRemoved = 0;
+    [SerializeField] private XRGrabInteractable[] xg;
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         
     }
 
-    // Update is called once per frame
-    void Update()
+    
+
+    public void RemoveSetScrew()
     {
-        
+        SetScrewRemoved++;
+    }
+
+    public void RemoveBolt()
+    {
+        BoltReamoved++;
+        Debug.Log("Bolt Removed: " + BoltReamoved);
+        if (BoltReamoved >= 2)
+        {
+            EnableGrab("Grease Nipple");
+            print("Housing Grab Enabled");
+        }
+    }
+
+    public void EnableGrab(string name)
+    {
+        foreach (XRGrabInteractable grab in xg)
+        {
+            if (grab.name == name)
+            {
+                grab.interactionLayers = LayerMask.GetMask("Default");
+            }
+        }
     }
 }
