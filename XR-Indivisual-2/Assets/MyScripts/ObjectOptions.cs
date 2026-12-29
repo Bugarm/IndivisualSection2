@@ -5,15 +5,14 @@ public class ObjectOptions : MonoBehaviour
 {
     private int BoltReamoved = 0;
     private int SetScrewRemoved = 0;
+    public bool IsSwitchOn = false;
     [SerializeField] private XRGrabInteractable[] xg;
-
+    [SerializeField] private ConvSwitch cSwitch;
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
         
     }
-
-    
 
     public void RemoveSetScrew()
     {

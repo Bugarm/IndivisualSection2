@@ -1,8 +1,13 @@
+using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem.EnhancedTouch;
+using UnityEngine.XR.Interaction.Toolkit;
+using UnityEngine.XR.Interaction.Toolkit.Filtering;
 using UnityEngine.XR.Interaction.Toolkit.Interactables;
+using UnityEngine.XR.Interaction.Toolkit.Interactors;
 
 [RequireComponent(typeof(XRSimpleInteractable), typeof(Rigidbody))]
-public class BoltScrew : MonoBehaviour
+public class BoltScrew : MonoBehaviour, IXRSelectFilter
 {
     [SerializeField, Min(0.1f)] float seconds = 1.2f;
     [SerializeField, Min(1)] int turns = 3;
@@ -10,33 +15,81 @@ public class BoltScrew : MonoBehaviour
     [SerializeField]private ObjectOptions objectOptions;
 
     public bool Removed { get; private set; }
+
+    public bool canProcess => isActiveAndEnabled;
+    public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable) => false;
+
     Rigidbody body;
     Vector3 start;
     Quaternion rotation;
     float progress;
+    XRSimpleInteractable touch;
+    bool isTrig;
+    bool Once = false;
 
     void Awake()
+    {
+        touch = GetComponent<XRSimpleInteractable>();
+    }
+
+    private void Start()
     {
         body = GetComponent<Rigidbody>();
         start = transform.localPosition;
         rotation = transform.localRotation;
     }
 
-
-    private void OnTriggerStay(Collider other)
+    void OnEnable()
     {
-        if(!other.CompareTag("Drill") || Removed) return;
+        touch.selectFilters.Add(this);
+        touch.hoverEntered.AddListener(OnTouch);
+    }
 
-        // Local forward points out of the cover, through the screw head.
-        progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / seconds);
-        transform.localPosition = start + rotation * -Vector3.right * (travel * progress);
-        transform.localRotation = rotation * Quaternion.AngleAxis(-360f * turns * progress, Vector3.right);
-        if (progress < 1f) return;
+    void OnDisable()
+    {
+        touch.hoverEntered.RemoveListener(OnTouch);
+        touch.selectFilters.Remove(this);
+    }
 
+    public void OnTouch(HoverEnterEventArgs args)
+    {
+        if (args.interactorObject is XRDirectInteractor hand &&
+            hand.activateInput.ReadIsPerformed())
+        {
+            print("Touch detected");
+            if (isTrig && Once) return;
+            StartCoroutine(PlayAnim());
+            Once = true;
+        }
+    }
+
+    IEnumerator PlayAnim()
+    {
+        while (progress < 1f)
+        {
+            progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / seconds);
+            transform.localPosition = start + rotation * -Vector3.right * (travel * progress);
+            transform.localRotation = rotation * Quaternion.AngleAxis(-360f * turns * progress, Vector3.right);
+            yield return null;
+        }
         Removed = true;
         body.isKinematic = false;
         body.useGravity = true;
         body.AddForce(transform.forward * 0.35f, ForceMode.VelocityChange);
         objectOptions.RemoveBolt();
     }
+
+
+    private void OnTriggerStay(Collider other)
+    {
+        if (!other.CompareTag("Drill") || Removed)
+        {
+            isTrig = false;
+            return;
+        }
+
+        isTrig = true;
+        //print("Drill is in trigger");
+    }
+
 }
