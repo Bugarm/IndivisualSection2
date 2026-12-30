@@ -9,12 +9,11 @@ using UnityEngine.XR.Interaction.Toolkit.Interactors;
 [RequireComponent(typeof(XRSimpleInteractable), typeof(Rigidbody))]
 public class BoltScrew : MonoBehaviour, IXRSelectFilter
 {
+    [SerializeField] bool IsBearingTension = false;
     [SerializeField, Min(0.1f)] float seconds = 1.2f;
     [SerializeField, Min(1)] int turns = 3;
     [SerializeField, Min(0.01f)] float travel = 0.1f;
     [SerializeField]private ObjectOptions objectOptions;
-
-    public bool Removed { get; private set; }
 
     public bool canProcess => isActiveAndEnabled;
     public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable) => false;
@@ -25,8 +24,9 @@ public class BoltScrew : MonoBehaviour, IXRSelectFilter
     float progress;
     XRSimpleInteractable touch;
     bool isTrig;
-    bool Once = false;
+    bool BoltAttached = true;
 
+    Coroutine animCoroutine;
     void Awake()
     {
         touch = GetComponent<XRSimpleInteractable>();
@@ -56,40 +56,53 @@ public class BoltScrew : MonoBehaviour, IXRSelectFilter
         if (args.interactorObject is XRDirectInteractor hand &&
             hand.activateInput.ReadIsPerformed())
         {
-            print("Touch detected");
-            if (isTrig && Once) return;
-            StartCoroutine(PlayAnim());
-            Once = true;
+            //print("Touch detected");
+            if (!isTrig && animCoroutine == null) return;
+            animCoroutine = StartCoroutine(PlayAnim(BoltAttached ? 1f : 0f));
         }
     }
 
-    IEnumerator PlayAnim()
+    IEnumerator PlayAnim(float targetProgress)
     {
-        while (progress < 1f)
+        while (!Mathf.Approximately(progress, targetProgress))
         {
-            progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / seconds);
+            progress = Mathf.MoveTowards(progress, targetProgress, Time.deltaTime / seconds);
             transform.localPosition = start + rotation * -Vector3.right * (travel * progress);
             transform.localRotation = rotation * Quaternion.AngleAxis(-360f * turns * progress, Vector3.right);
             yield return null;
         }
-        Removed = true;
-        body.isKinematic = false;
-        body.useGravity = true;
-        body.AddForce(transform.forward * 0.35f, ForceMode.VelocityChange);
-        objectOptions.RemoveBolt();
+        yield return new WaitForFixedUpdate();
+        if (IsBearingTension)
+        {
+            BoltAttached = !BoltAttached;
+        }
+        else
+        {
+            body.isKinematic = false;
+            body.useGravity = true;
+            body.AddForce(transform.forward * 0.35f, ForceMode.VelocityChange);
+            BoltAttached = false;
+        }
+        
+        objectOptions.RemoveBolt(IsBearingTension, BoltAttached ? -1 : 1);
+
+        animCoroutine = null;
     }
 
-
-    private void OnTriggerStay(Collider other)
+    private void OnTriggerEnter(Collider other)
     {
-        if (!other.CompareTag("Drill") || Removed)
+        if (other.CompareTag("Drill"))
+        {
+            isTrig = true;
+        }
+    }
+
+    private void OnTriggerExit(Collider other)
+    {
+        if (other.CompareTag("Drill"))
         {
             isTrig = false;
-            return;
         }
-
-        isTrig = true;
-        //print("Drill is in trigger");
     }
 
 }

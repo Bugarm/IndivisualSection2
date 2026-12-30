@@ -41,11 +41,13 @@ public class ConvSwitch : MonoBehaviour, IXRSelectFilter
         touch = GetComponent<XRSimpleInteractable>();
         rotation = transform.localRotation;
         oo.IsSwitchOn = isOn;
-
-        matIndex = isOn ? 1 : 0;
-        lightObj.GetComponent<Renderer>().material = lightMat[matIndex];
     }
 
+    private void Start()
+    {
+        matIndex = isOn ? 1 : 0;
+        lightObj.GetComponent<Renderer>().material = lightMat[0];
+    }
 
     private void Update()
     {
@@ -56,7 +58,7 @@ public class ConvSwitch : MonoBehaviour, IXRSelectFilter
         {
             convMaterial.mainTextureOffset = new Vector2(0, 0);
         }
-        convMaterial.mainTextureOffset += new Vector2(0.01f, 0);
+        convMaterial.mainTextureOffset += new Vector2(0.001f, 0);
     }
 
     void OnEnable()

@@ -2,13 +2,7 @@ using UnityEngine;
 
 public class ConveyorBeltMove : MonoBehaviour
 {
-    Material convMaterial;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
-    {
-        convMaterial = GetComponent<Renderer>().material;
-    }
-
+    [SerializeField] Material convMaterial;
     // Update is called once per frame
     void Update()
     {
