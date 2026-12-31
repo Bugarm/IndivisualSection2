@@ -1,4 +1,6 @@
+using NUnit.Framework;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem.EnhancedTouch;
 using UnityEngine.XR.Interaction.Toolkit;
@@ -14,6 +16,8 @@ public class BoltScrew : MonoBehaviour, IXRSelectFilter
     [SerializeField, Min(1)] int turns = 3;
     [SerializeField, Min(0.01f)] float travel = 0.1f;
     [SerializeField]private ObjectOptions objectOptions;
+    enum VrotationAxis { fwrd, right }
+    [SerializeField] private VrotationAxis Vrotation = new VrotationAxis();
 
     public bool canProcess => isActiveAndEnabled;
     public bool Process(IXRSelectInteractor interactor, IXRSelectInteractable interactable) => false;
@@ -64,11 +68,13 @@ public class BoltScrew : MonoBehaviour, IXRSelectFilter
 
     IEnumerator PlayAnim(float targetProgress)
     {
+        Vector3 Vrotations = Vrotation == VrotationAxis.fwrd ? -Vector3.forward : Vector3.right;
+
         while (!Mathf.Approximately(progress, targetProgress))
         {
             progress = Mathf.MoveTowards(progress, targetProgress, Time.deltaTime / seconds);
-            transform.localPosition = start + rotation * -Vector3.right * (travel * progress);
-            transform.localRotation = rotation * Quaternion.AngleAxis(-360f * turns * progress, Vector3.right);
+            transform.localPosition = start + rotation * -Vrotations * (travel * progress);
+            transform.localRotation = rotation * Quaternion.AngleAxis(-360f * turns * progress, Vrotations);
             yield return null;
         }
         yield return new WaitForFixedUpdate();
